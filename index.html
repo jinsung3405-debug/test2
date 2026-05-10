@@ -1,0 +1,540 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>스마트 클래스 룰렛</title>
+    <style>
+        :root {
+            --primary: #6366f1;
+            --primary-hover: #4f46e5;
+            --bg-gradient: linear-gradient(135deg, #f5f7fa 0%, #c3cfe2 100%);
+            --card-bg: rgba(255, 255, 255, 0.9);
+            --text-main: #1f2937;
+        }
+
+        body {
+            font-family: 'Pretendard', -apple-system, BlinkMacSystemFont, system-ui, Roboto, sans-serif;
+            background: var(--bg-gradient);
+            min-height: 100vh;
+            margin: 0;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            padding: 20px;
+            color: var(--text-main);
+        }
+
+        .header {
+            text-align: center;
+            margin-bottom: 30px;
+        }
+
+        .header h1 {
+            margin: 0;
+            font-size: 2.5rem;
+            color: #4338ca;
+            letter-spacing: -0.05rem;
+        }
+
+        .app-container {
+            display: flex;
+            flex-wrap: wrap;
+            gap: 40px;
+            justify-content: center;
+            width: 100%;
+            max-width: 1100px;
+        }
+
+        /* 룰렛 섹션 */
+        .roulette-wrapper {
+            position: relative;
+            background: var(--card-bg);
+            padding: 30px;
+            border-radius: 30px;
+            box-shadow: 0 20px 25px -5px rgba(0, 0, 0, 0.1), 0 10px 10px -5px rgba(0, 0, 0, 0.04);
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+        }
+
+        .canvas-area {
+            position: relative;
+            margin-bottom: 20px;
+        }
+
+        #roulette-canvas {
+            border: 10px solid white;
+            border-radius: 50%;
+            box-shadow: 0 0 0 5px #e5e7eb;
+            max-width: 100%;
+            height: auto;
+        }
+
+        .pointer {
+            position: absolute;
+            top: -15px;
+            left: 50%;
+            transform: translateX(-50%);
+            z-index: 20;
+            filter: drop-shadow(0 4px 6px rgba(0,0,0,0.2));
+        }
+
+        /* 설정 섹션 */
+        .sidebar {
+            background: var(--card-bg);
+            padding: 25px;
+            border-radius: 24px;
+            box-shadow: 0 10px 15px -3px rgba(0, 0, 0, 0.1);
+            width: 320px;
+            display: flex;
+            flex-direction: column;
+        }
+
+        .sidebar h3 {
+            margin-top: 0;
+            display: flex;
+            align-items: center;
+            gap: 10px;
+        }
+
+        textarea {
+            width: 100%;
+            height: 250px;
+            border: 2px solid #e5e7eb;
+            border-radius: 12px;
+            padding: 12px;
+            font-size: 15px;
+            resize: none;
+            margin-bottom: 15px;
+            outline: none;
+            transition: border-color 0.2s;
+        }
+
+        textarea:focus {
+            border-color: var(--primary);
+        }
+
+        .option-item {
+            display: flex;
+            align-items: center;
+            gap: 10px;
+            margin-bottom: 20px;
+            font-size: 0.95rem;
+            cursor: pointer;
+        }
+
+        button {
+            padding: 14px 24px;
+            border: none;
+            border-radius: 12px;
+            font-weight: 700;
+            font-size: 1.1rem;
+            cursor: pointer;
+            transition: all 0.2s cubic-bezier(0.4, 0, 0.2, 1);
+        }
+
+        #spin-btn {
+            background: var(--primary);
+            color: white;
+            width: 100%;
+            box-shadow: 0 4px 6px -1px rgba(99, 102, 241, 0.4);
+        }
+
+        #spin-btn:hover {
+            background: var(--primary-hover);
+            transform: translateY(-2px);
+        }
+
+        #spin-btn:disabled {
+            background: #9ca3af;
+            transform: none;
+            cursor: not-allowed;
+        }
+
+        .apply-btn {
+            background: #f3f4f6;
+            color: #374151;
+            font-size: 0.9rem;
+            padding: 8px;
+        }
+
+        .apply-btn:hover {
+            background: #e5e7eb;
+        }
+
+        /* 커스텀 모달 */
+        #winner-modal {
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            background: rgba(0, 0, 0, 0.6);
+            display: none;
+            justify-content: center;
+            align-items: center;
+            z-index: 100;
+            backdrop-filter: blur(4px);
+        }
+
+        .modal-content {
+            background: white;
+            padding: 40px;
+            border-radius: 30px;
+            text-align: center;
+            max-width: 400px;
+            width: 90%;
+            animation: popIn 0.5s cubic-bezier(0.175, 0.885, 0.32, 1.275);
+        }
+
+        @keyframes popIn {
+            from { transform: scale(0.5); opacity: 0; }
+            to { transform: scale(1); opacity: 1; }
+        }
+
+        .modal-content h2 {
+            font-size: 1.5rem;
+            margin-bottom: 10px;
+            color: #6b7280;
+        }
+
+        .modal-winner-name {
+            font-size: 3rem;
+            font-weight: 900;
+            color: var(--primary);
+            margin-bottom: 30px;
+            display: block;
+        }
+
+        .modal-buttons {
+            display: flex;
+            gap: 10px;
+        }
+
+        .modal-btn {
+            flex: 1;
+            padding: 12px;
+            font-size: 1rem;
+        }
+
+        .btn-confirm { background: var(--primary); color: white; }
+        .btn-cancel { background: #f3f4f6; color: #374151; }
+
+        @media (max-width: 768px) {
+            .app-container { flex-direction: column; align-items: center; }
+            .sidebar { width: 100%; box-sizing: border-box; }
+        }
+    </style>
+</head>
+<body>
+
+    <div class="header">
+        <h1>🎡 스마트 클래스 룰렛</h1>
+        <p>오늘의 행운아는 누구일까요?</p>
+    </div>
+
+    <div class="app-container">
+        <div class="roulette-wrapper">
+            <div class="canvas-area">
+                <div class="pointer">
+                    <svg width="40" height="50" viewBox="0 0 40 50">
+                        <path d="M20 50 L0 0 L40 0 Z" fill="#ef4444" />
+                    </svg>
+                </div>
+                <canvas id="roulette-canvas" width="500" height="500"></canvas>
+            </div>
+            <button id="spin-btn">행운의 회전 시작!</button>
+        </div>
+
+        <div class="sidebar">
+            <h3>👥 학생 명단</h3>
+            <textarea id="student-list"></textarea>
+            
+            <label class="option-item">
+                <input type="checkbox" id="remove-winner" checked>
+                <span>당첨된 학생 자동으로 제외하기</span>
+            </label>
+
+            <button class="apply-btn" onclick="updateList()">명단 수동 업데이트</button>
+            <p style="font-size: 0.8rem; color: #9ca3af; margin-top: 15px; text-align: center;">
+                입력창에 이름을 쓰고 '회전'을 눌러도 자동 반영됩니다.
+            </p>
+        </div>
+    </div>
+
+    <!-- 결과 모달 -->
+    <div id="winner-modal">
+        <div class="modal-content">
+            <h2>축하합니다! 🎉</h2>
+            <span class="modal-winner-name" id="modal-winner-display"></span>
+            <div id="exclude-question">
+                <p>다음 추첨에서 이 학생을 제외할까요?</p>
+                <div class="modal-buttons">
+                    <button class="modal-btn btn-confirm" id="btn-exclude-yes">제외하기</button>
+                    <button class="modal-btn btn-cancel" id="btn-exclude-no">그대로 두기</button>
+                </div>
+            </div>
+            <button class="modal-btn btn-confirm" id="btn-close-modal" style="display:none; width: 100%;">확인</button>
+        </div>
+    </div>
+
+    <!-- 폭죽 효과를 위한 캔버스 (숨김) -->
+    <canvas id="confetti" style="position:fixed; top:0; left:0; width:100%; height:100%; pointer-events:none; z-index:150;"></canvas>
+
+    <script>
+        const canvas = document.getElementById('roulette-canvas');
+        const ctx = canvas.getContext('2d');
+        const spinBtn = document.getElementById('spin-btn');
+        const listInput = document.getElementById('student-list');
+        const removeToggle = document.getElementById('remove-winner');
+        
+        // 모달 요소
+        const modal = document.getElementById('winner-modal');
+        const modalWinnerDisplay = document.getElementById('modal-winner-display');
+        const excludeQuestion = document.getElementById('exclude-question');
+        const btnExcludeYes = document.getElementById('btn-exclude-yes');
+        const btnExcludeNo = document.getElementById('btn-exclude-no');
+        const btnCloseModal = document.getElementById('btn-close-modal');
+
+        let members = [];
+        let currentRotation = 0;
+        let isSpinning = false;
+        let lastTickIndex = -1;
+
+        // 색상 팔레트 (감각적인 파스텔 톤)
+        const colors = [
+            "#FF8B94", "#FFD3B6", "#FFAAA5", "#DCE775", 
+            "#A8E6CF", "#81C784", "#4DB6AC", "#4FC3F7", 
+            "#7986CB", "#9575CD", "#BA68C8", "#F06292"
+        ];
+
+        // 1. 오디오 효과 (Web Audio API)
+        const audioCtx = new (window.AudioContext || window.webkitAudioContext)();
+        function playTickSound() {
+            const oscillator = audioCtx.createOscillator();
+            const gainNode = audioCtx.createGain();
+            oscillator.type = 'sine';
+            oscillator.frequency.setValueAtTime(600, audioCtx.currentTime);
+            oscillator.frequency.exponentialRampToValueAtTime(100, audioCtx.currentTime + 0.1);
+            gainNode.gain.setValueAtTime(0.1, audioCtx.currentTime);
+            gainNode.gain.exponentialRampToValueAtTime(0.01, audioCtx.currentTime + 0.1);
+            oscillator.connect(gainNode);
+            gainNode.connect(audioCtx.destination);
+            oscillator.start();
+            oscillator.stop(audioCtx.currentTime + 0.1);
+        }
+
+        // 2. 명단 업데이트
+        function updateList() {
+            const text = listInput.value.trim();
+            members = text.split('\n')
+                .map(n => n.trim())
+                .filter(n => n !== "");
+            draw();
+        }
+
+        // 3. 룰렛 그리기
+        function draw() {
+            const centerX = canvas.width / 2;
+            const centerY = canvas.height / 2;
+            const radius = 230;
+            const sliceAngle = (2 * Math.PI) / members.length;
+
+            ctx.clearRect(0, 0, canvas.width, canvas.height);
+
+            if (members.length === 0) {
+                ctx.fillStyle = "#ccc";
+                ctx.textAlign = "center";
+                ctx.font = "20px Arial";
+                ctx.fillText("학생 명단을 입력해주세요", centerX, centerY);
+                return;
+            }
+
+            members.forEach((name, i) => {
+                const startAngle = i * sliceAngle + currentRotation;
+                const endAngle = startAngle + sliceAngle;
+
+                // 조각
+                ctx.beginPath();
+                ctx.moveTo(centerX, centerY);
+                ctx.arc(centerX, centerY, radius, startAngle, endAngle);
+                ctx.fillStyle = colors[i % colors.length];
+                ctx.fill();
+                ctx.strokeStyle = "rgba(255,255,255,0.5)";
+                ctx.lineWidth = 1;
+                ctx.stroke();
+
+                // 텍스트 그리기
+                ctx.save();
+                ctx.translate(centerX, centerY);
+                ctx.rotate(startAngle + sliceAngle / 2);
+                ctx.textAlign = "right";
+                ctx.fillStyle = "#1f2937";
+                ctx.font = members.length > 20 ? "bold 13px Pretendard" : "bold 18px Pretendard";
+                
+                // 텍스트가 너무 길면 생략
+                const displayName = name.length > 8 ? name.substring(0, 7) + ".." : name;
+                ctx.fillText(displayName, radius - 25, 6);
+                ctx.restore();
+            });
+
+            // 중앙 장식
+            ctx.beginPath();
+            ctx.arc(centerX, centerY, 15, 0, 2 * Math.PI);
+            ctx.fillStyle = "white";
+            ctx.fill();
+            ctx.shadowBlur = 10;
+            ctx.shadowColor = "rgba(0,0,0,0.2)";
+            ctx.stroke();
+        }
+
+        // 4. 회전 로직
+        function spin() {
+            if (isSpinning) return;
+            
+            updateList(); // 회전 전 명단 최종 확인
+            if (members.length === 0) return;
+
+            isSpinning = true;
+            spinBtn.disabled = true;
+            
+            const spinAngle = (Math.random() * 360) + 2880; // 최소 8바퀴
+            const duration = 6000; // 6초간 회전
+            const start = performance.now();
+
+            function animate(now) {
+                const elapsed = now - start;
+                const progress = Math.min(elapsed / duration, 1);
+                
+                // 점차 느려지는 효과
+                const easeOut = 1 - Math.pow(1 - progress, 5);
+                currentRotation = (spinAngle * easeOut) * (Math.PI / 180);
+                
+                // 사운드 체크 (조각이 바뀔 때마다 틱 사운드)
+                const sliceAngle = (2 * Math.PI) / members.length;
+                const currentTickIndex = Math.floor(((currentRotation % (2 * Math.PI)) / sliceAngle));
+                if (currentTickIndex !== lastTickIndex) {
+                    playTickSound();
+                    lastTickIndex = currentTickIndex;
+                }
+
+                draw();
+
+                if (progress < 1) {
+                    requestAnimationFrame(animate);
+                } else {
+                    finalizeResult();
+                }
+            }
+            requestAnimationFrame(animate);
+        }
+
+        function finalizeResult() {
+            isSpinning = false;
+            spinBtn.disabled = false;
+
+            const sliceAngle = (2 * Math.PI) / members.length;
+            const actualRotation = currentRotation % (2 * Math.PI);
+            // 12시 방향(화살표) 기준 인덱스 계산
+            const index = Math.floor((members.length - (actualRotation / sliceAngle) + (members.length * 0.75)) % members.length);
+            
+            const winner = members[index];
+            showWinner(winner, index);
+        }
+
+        // 5. 결과 모달 및 폭죽
+        function showWinner(name, index) {
+            modalWinnerDisplay.innerText = name;
+            modal.style.display = 'flex';
+            
+            startConfetti();
+
+            if (removeToggle.checked) {
+                excludeQuestion.style.display = 'block';
+                btnCloseModal.style.display = 'none';
+                
+                // 이벤트 리스너 재설정
+                btnExcludeYes.onclick = () => {
+                    members.splice(index, 1);
+                    listInput.value = members.join('\n');
+                    closeModal();
+                };
+                btnExcludeNo.onclick = () => closeModal();
+            } else {
+                excludeQuestion.style.display = 'none';
+                btnCloseModal.style.display = 'block';
+                btnCloseModal.onclick = () => closeModal();
+            }
+        }
+
+        function closeModal() {
+            modal.style.display = 'none';
+            stopConfetti();
+            draw();
+        }
+
+        // --- 초기 세팅 ---
+        const initialList = Array.from({length: 30}, (_, i) => `${i + 1}번 학생`).join('\n');
+        listInput.value = initialList;
+        updateList();
+
+        spinBtn.addEventListener('click', () => {
+            if (audioCtx.state === 'suspended') audioCtx.resume();
+            spin();
+        });
+
+        // --- 폭죽 효과 (간이 구현) ---
+        const confettiCanvas = document.getElementById('confetti');
+        const cftCtx = confettiCanvas.getContext('2d');
+        let particles = [];
+        let animationId;
+
+        function startConfetti() {
+            confettiCanvas.width = window.innerWidth;
+            confettiCanvas.height = window.innerHeight;
+            particles = [];
+            for (let i = 0; i < 150; i++) {
+                particles.push({
+                    x: Math.random() * confettiCanvas.width,
+                    y: Math.random() * confettiCanvas.height - confettiCanvas.height,
+                    size: Math.random() * 10 + 5,
+                    color: colors[Math.floor(Math.random() * colors.length)],
+                    velX: (Math.random() - 0.5) * 10,
+                    velY: Math.random() * 15 + 5,
+                    rot: Math.random() * 360
+                });
+            }
+            animateConfetti();
+        }
+
+        function animateConfetti() {
+            cftCtx.clearRect(0, 0, confettiCanvas.width, confettiCanvas.height);
+            particles.forEach(p => {
+                p.y += p.velY;
+                p.x += p.velX;
+                p.rot += 5;
+                if (p.y > confettiCanvas.height) p.y = -20;
+                
+                cftCtx.save();
+                cftCtx.translate(p.x, p.y);
+                cftCtx.rotate(p.rot * Math.PI / 180);
+                cftCtx.fillStyle = p.color;
+                cftCtx.fillRect(-p.size/2, -p.size/2, p.size, p.size);
+                cftCtx.restore();
+            });
+            animationId = requestAnimationFrame(animateConfetti);
+        }
+
+        function stopConfetti() {
+            cancelAnimationFrame(animationId);
+            cftCtx.clearRect(0, 0, confettiCanvas.width, confettiCanvas.height);
+        }
+
+        window.onresize = () => {
+            confettiCanvas.width = window.innerWidth;
+            confettiCanvas.height = window.innerHeight;
+        };
+    </script>
+</body>
+</html>
